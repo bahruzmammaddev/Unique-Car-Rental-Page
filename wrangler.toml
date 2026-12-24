@@ -1,0 +1,7 @@
+name = "unique-ah5"
+compatibility_date = "2026-12-24"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "UNIQUE_DATA"
+id = "ff882667874342e39bcd201b383a3ab0"

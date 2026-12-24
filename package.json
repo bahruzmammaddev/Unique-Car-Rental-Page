@@ -1,0 +1,11 @@
+{
+    "name": "unique-car-rental-page",
+    "version": "2.0.0",
+    "private": true,
+    "description": "Unique — Nyu-Yorkda avtomobil icarəsi üçün statik sayt (Cloudflare Pages + Functions + KV)",
+    "scripts": {
+        "build": "bash scripts/build.sh",
+        "preview": "bash scripts/build.sh && npx wrangler pages dev dist",
+        "deploy": "bash scripts/build.sh && npx wrangler pages deploy dist --project-name unique-ah5 --branch main"
+    }
+}

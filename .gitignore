@@ -1,0 +1,11 @@
+# Lokal mühit
+.DS_Store
+*.log
+.wrangler/
+node_modules/
+
+# Build nəticəsi (CI və deploy zamanı yenidən yaradılır)
+dist/
+
+# OpenCode konfiqurasiyası repo-ya daxil edilmir
+opencode.json
