@@ -3,6 +3,8 @@
 Nyu-Yorkda avtomobil icarəsi üçün müasir, sürətli, əlçatan və tam responsiv tək səhifəli sayt.
 Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik sorğuları **Cloudflare Pages Functions + KV** ilə real olaraq emal olunur.
 
+Sayt **3 dildə** (AZ / EN / RU) və **2 temada** (işıqlı / tünd) işləyir. Dil və tema idarəetmələri footer-də yerləşir və seçim `localStorage`-də saxlanılır.
+
 [![Canlı demo](https://img.shields.io/badge/Canlı%20demo-unique--ah5--z83.pages.dev-0b0b0c?style=for-the-badge&logo=cloudflare&logoColor=white)](https://unique-ah5-z83.pages.dev/)
 
 **🔗 Demo:** <https://unique-ah5-z83.pages.dev/>
@@ -13,18 +15,32 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 
 ## 📱 Demo görüntüləri
 
-| Mobil | Mobil menyu |
+| Açıq tema | Tünd tema |
 | --- | --- |
-| ![Mobil ana səhifə](docs/screenshots/mobile-hero.png) | ![Mobil menyu](docs/screenshots/mobile-menu.png) |
+| ![Desktop açıq tema](docs/screenshots/desktop-hero.png) | ![Desktop tünd tema](docs/screenshots/desktop-hero-dark.png) |
+| ![Mobil açıq tema](docs/screenshots/mobile-hero.png) | ![Mobil tünd tema](docs/screenshots/mobile-hero-dark.png) |
 
 | Rezervasiya bölməsi | Tətbiq dialoqu |
 | --- | --- |
 | ![Rezervasiya formu](docs/screenshots/desktop-booking.png) | ![Tətbiq dialoqu](docs/screenshots/desktop-dialog.png) |
 
+| Mobil menyu | Mobil rezervasiya |
+| --- | --- |
+| ![Mobil menyu](docs/screenshots/mobile-menu.png) | ![Mobil rezervasiya](docs/screenshots/mobile-booking.png) |
+
+| Footer — dil və tema (desktop) | Mobil footer (tünd) |
+| --- | --- |
+| ![Footer idarəetməsi](docs/screenshots/desktop-footer-dark.png) | ![Mobil footer tünd](docs/screenshots/mobile-footer-dark.png) |
+
+![Mobil footer idarəetmələri](docs/screenshots/mobile-footer-controls.png)
+
 ---
 
 ## ✨ Xüsusiyyətlər
 
+- **Çoxdillilik (AZ / EN / RU)** — footer-dəki qlobus ikonlu dil seçicisi bütün mətni, `<title>`/meta/OG kartlarını, `alt`/`placeholder`/`aria-label` atributlarını, karusel etiketlərini, form xətalarını və API cavablarını dəyişir. Seçim `localStorage` (`unique-lang`) və `?lang=` parametri ilə dəstəklənir; `<html lang>` sinxron yenilənir.
+- **İşıqlı / tünd tema** — footer-dəki günəş/ay ikonlu düymə açıq və tünd temaları dəyişir. Sistem seçimi (`prefers-color-scheme`), `localStorage` (`unique-theme`), `?theme=` parametri və ilk boyamadan əvvəl işləyən `theme-init.js` (parıltısız keçid) dəstəklənir.
+- **Footer idarəetmələri** — dil və tema kontrolları footer-də, 44px toxunma sahəsi, inline SVG ikonlar, 320px ekrandan 1440px+ ekrana qədər səliqəli yerləşir.
 - **Tam işlək rezervasiya formu** — müştəri tərəfdə və server tərəfdə validasiya, tarix məntiqi (qaytarma tarixi götürmə tarixindən sonra), nəticədə unikal referans nömrəsi (`UNQ-XXXX-XXXXXX`).
 - **Abunəlik formaları** — footer-də və tətbiq dialoqunda e-poçt abunəliyi; təkrar abunəlik də düzgün idarə olunur.
 - **Tətbiq dialoqu** — native `<dialog>` elementi, klaviatura ilə idarə (Escape), fokusun geri qaytarılması, mobil ekranlarda tam responsiv.
@@ -32,7 +48,7 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 - **Scroll reveal animasiyaları** — xarici kitabxana olmadan `IntersectionObserver` ilə; zəif hərəkət rejimində avtomatik söndürülür.
 - **Aktiv naviqasiya linki** — səhifə sürüşdükcə `aria-current="location"` avtomatik yenilənir.
 - **Xüsusi 404 səhifəsi**, `robots.txt`, `sitemap.xml`, `site.webmanifest`, Open Graph/Twitter kartları, favicon dəsti və 1200×630 OG şəkli.
-- **Xarici CDN yoxdur** — ikonlar inline SVG sprite, şriftlər öz-özünə host edilir (Poppins, `woff2`).
+- **Xarici CDN yoxdur** — ikonlar inline SVG sprite, şriftlər öz-özünə host edilir (Poppins, `woff2`), skriptlər self-host-dur və CSP-yə uyğundur (inline script/style yoxdur).
 - **Təhlükəsizlik başlıqları** — CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` və ağıllı keşləmə (`_headers`).
 
 ---
@@ -41,14 +57,19 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 
 | Sahə | Problem | Həll |
 | --- | --- | --- |
+| **UI / ikonlar / footer** | Dil və tema kontrolları başlıqda idi, ikonlar uyğunsuz görünürdü, footer-də idarəetmə yox idi | Dil seçici (qlobus ikonu) və işıqlı/tünd tema düyməsi (günəş/ay ikonu) footer-ə köçürüldü; ikonlar vahid inline SVG sprite-dədir, tema ilə rəng dəyişir, toxunma sahəsi 44px-dir |
+| **Çoxdillilik** | Sayt yalnız azərbaycanca idi | AZ / EN / RU (`assets/js/i18n.js`): 153 açar, bütün səhifə mətnləri, meta/OG, `alt`/`placeholder`/`aria-label`, karusel etiketləri, form xətaları və API mesajları; `?lang=` və `localStorage` dəstəyi |
+| **Tema** | Yalnız işıqlı dizayn var idi | Tam işıqlı/tünd rəng sistemi (`html[data-theme="dark"]` tokenləri və komponent overrideləri), sistem temasına avtomatik uyğunlaşma, `theme-init.js` ilə FOUC-suz ilkin tema, `?theme=` və `localStorage` dəstəyi |
+| **Broken asset / 404** | `styles.css` mövcud olmayan `images/header-bg.jpg` faylına istinad edirdi (`GET /images/header-bg.jpg 404`) | İstinad silindi, hero vizualı tam CSS gradient ilə işləyir; bütün asset-lər 200 qaytarır, səhifədə 404 sorğusu yoxdur |
 | **UI / UX** | Düymələr heç nə etmirdi, boş bölmələr, zəif iyerarxiya | Hero CTA-ları, 3 addımlı izah, avtomobil adları/etiketləri, tətbiq dialoqu, işlək formalar, aktiv naviqasiya, 404 səhifəsi |
-| **Əlçatanlıq** | Fokus stilləri yox, menyu yalnız `transform` ilə gizlədilirdi, başlıq səviyyələri pozulmuşdu, formalarda label yox idi | WCAG 2.2 AA hədəfi: skip link, `:focus-visible`, `aria-expanded`/`aria-controls`, Escape ilə bağlanan menyu, düzgün `h1→h2→h3`, hər input üçün label + `aria-invalid` + xəta mətnləri, `aria-live` statuslar, `role="dialog"` fokus idarəsi |
+| **Əlçatanlıq** | Fokus stilləri yox, menyu yalnız `transform` ilə gizlədilirdi, başlıq səviyyələri pozulmuşdu, formalarda label yox idi | WCAG 2.2 AA hədəfi: skip link, `:focus-visible` (açıq/tünd üçün ayrı kontrast), `aria-expanded`/`aria-controls`, Escape ilə bağlanan menyu, düzgün `h1→h2→h3`, hər input üçün label + `aria-invalid` + xəta mətnləri, `aria-live` statuslar, `role="dialog"` fokus idarəsi, dil/tema düymələrində uyğun accessible name |
 | **Responsivlik** | 3rem sabit başlıqlar, 4rem hero mətni kiçik ekranlarda daşır; desktop hero grid 1200px-dən kiçik ekranlarda sıxılırdı; marquee boşluğu desktop-da uyğunsuz idi | `clamp()` tiploqrafiya, mobil-first layout, 900px naviqasiya breakpoint-i, `--fleet-gap` dəyişəni ilə dəqiq döngə, 320px–1440px arası üfüqi daşma yoxdur |
 | **Animasiyalar** | CDN-dən gələn ScrollReveal asılılığı, marquee-də tikiş/atlama, dayandırma imkanı yox idi | `IntersectionObserver`, `translate3d` + dəqiq `calc(-50% - gap/2)`, hover/focus zamanı avtomatik pause, pause düyməsi, `prefers-reduced-motion` |
-| **Oxunaqlılıq** | `#767268` kontrastı sərhəddə, uzun sətirlər, kiçik mətnlər | Tündləşdirilmiş `#55524e` (WCAG AA), `max-width: 62ch`, 1.65–1.75 sətir aralığı, balanslaşdırılmış başlıqlar (`text-wrap: balance`) |
+| **Oxunaqlılıq** | `#767268` kontrastı sərhəddə, uzun sətirlər, kiçik mətnlər | Tündləşdirilmiş `#55524e` (WCAG AA), `max-width: 62ch`, 1.65–1.75 sətir aralığı, balanslaşdırılmış başlıqlar (`text-wrap: balance`), tünd temada ayrıca yoxlanılmış kontrast |
 | **Performans** | 2 MB+ PNG/JPG, Remixicon + ScrollReveal + Google Fonts CDN-ləri | WebP + fallback, öz-host Poppins, inline SVG, CDN-lər silindi, `preload`, `fetchpriority="high"`, `loading="lazy"` (lazımsız yerlər istisna), `_headers` keşləmə |
-| **Funksionallıq** | Bütün düymələr və formalar boş idi | Booking + subscribe API-ləri (Pages Functions + KV), honeypot, server validasiyası, offline zamanı WhatsApp fallback-i |
-| **Deploy / CI** | Deploy konfiqurasiyası yox idi | `wrangler.toml`, `robots.txt`, `sitemap.xml`, `_headers`, `404.html`, `scripts/build.sh`, GitHub Actions workflow (`deploy.yml`) |
+| **Funksionallıq** | Bütün düymələr və formalar boş idi | Booking + subscribe API-ləri (Pages Functions + KV), honeypot, server validasiyası, `locale` üzrə lokalizə edilmiş cavablar, offline zamanı WhatsApp fallback-i |
+| **Deploy / CI** | Deploy konfiqurasiyası yox idi, GitHub Actions secret-ləri yox idi | `wrangler.toml`, `robots.txt`, `sitemap.xml`, `_headers`, `404.html`, `scripts/build.sh`, hər branch push-unda işləyən GitHub Actions workflow (`deploy.yml`); `CLOUDFLARE_API_TOKEN` və `CLOUDFLARE_ACCOUNT_ID` secret-ləri təyin edilib |
+| **GitHub repo** | Təsvir boş, homepage linki səhv (`unique-ah5.pages.dev`) idi | Təsvir, homepage (`https://unique-ah5-z83.pages.dev/`) və topic-lər yeniləndi |
 
 ---
 
@@ -62,7 +83,7 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 | SEO | **100** |
 
 - **FCP:** 1.2 s · **LCP:** 2.6 s · **TBT:** 0 ms · **CLS:** 0
-- **axe-core:** 0 avtomatik əlçatanlıq pozuntusu (WCAG 2.0/2.1/2.2 A, AA + best-practice)
+- **axe-core:** 0 avtomatik əlçatanlıq pozuntusu (WCAG 2.0/2.1/2.2 A, AA + best-practice), 3 dil × 2 tema × 5 ekran ölçüsü yoxlanılıb
 
 ### Şəkillərin optimallaşdırılması
 
@@ -77,7 +98,8 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 
 ## 🧱 Texnologiyalar
 
-- **Frontend:** HTML5, CSS3 (custom properties, grid/flex, `clamp()`, container-less responsive dizayn), Vanilla JavaScript (ES2020+, modul yoxdur, IIFE)
+- **Frontend:** HTML5, CSS3 (custom properties, grid/flex, `clamp()`, `html[data-theme]` rəng sistemi), Vanilla JavaScript (ES2020+, modul yoxdur, IIFE)
+- **I18n / tema:** `assets/js/i18n.js` (AZ/EN/RU lüğəti), `assets/js/theme-init.js` (ilk boyamadan əvvəl tema tətbiqi)
 - **Backend:** Cloudflare Pages Functions (`functions/api/*.js`) + Cloudflare KV (`UNIQUE_DATA` binding)
 - **Deploy:** Cloudflare Pages (`wrangler pages deploy`) + GitHub Actions (`cloudflare/wrangler-action@v3`)
 - **Şriftlər:** Poppins 400/500/600/700 (`woff2`, latin + latin-ext, `font-display: swap`)
@@ -90,7 +112,7 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 ```text
 .
 ├── index.html                  # Tək səhifəli sayt (semantik HTML + inline SVG sprite)
-├── 404.html                    # Xüsusi 404 səhifəsi
+├── 404.html                    # Xüsusi 404 səhifəsi (tema dəstəyi ilə)
 ├── favicon.ico
 ├── site.webmanifest            # PWA manifest
 ├── robots.txt
@@ -105,14 +127,25 @@ Sayt **Cloudflare Pages** üzərində yerləşdirilib; rezervasiya və abunəlik
 │       ├── booking.js          # POST /api/booking — rezervasiya sorğusu
 │       └── subscribe.js        # POST /api/subscribe — e-poçt abunəliyi
 ├── assets/
-│   ├── css/styles.css          # Dizayn sistemi, responsivlik, animasiyalar
-│   ├── js/script.js            # Menyu, reveal, karusel, dialoq, formalar
+│   ├── css/styles.css          # Dizayn sistemi, işıqlı/tünd tema, responsivlik, animasiyalar
+│   ├── js/
+│   │   ├── i18n.js             # AZ / EN / RU mətn lüğəti
+│   │   ├── theme-init.js       # İlk boyamadan əvvəl tema seçimi
+│   │   └── script.js           # Dil/tema, menyu, reveal, karusel, dialoq, formalar
 │   ├── fonts/                  # Öz-host Poppins .woff2 faylları
 │   └── images/                 # WebP + orijinal fallback, favicon-lar, OG şəkli
 ├── docs/screenshots/           # README üçün ekran görüntüləri
 ├── .github/workflows/deploy.yml
 └── .gitignore
 ```
+
+---
+
+## 🌐 Dil və tema
+
+- **Dil seçimi:** footer-dəki `#language-select` (AZ / EN / RU). Seçim `localStorage.unique-lang`-də saxlanılır; URL-də `?lang=en` ilə də açmaq olar. Bütün mətnlər, meta/OG teqləri, `alt`/`placeholder`/`aria-label`, form xətaları və server mesajları seçilmiş dilə uyğunlaşır.
+- **Tema seçimi:** footer-dəki `#theme-toggle` (işıqlı/tünd). Seçim `localStorage.unique-theme`-də saxlanılır; `?theme=dark` parametri də dəstəklənir. İlk yükləmədə `theme-init.js` tema-nı CSS-dən əvvəl tətbiq edir ki, parıltı (FOUC) olmasın. Sistem teması dəyişəndə istifadəçi əl ilə seçim etməyibsə, sayt avtomatik uyğunlaşır.
+- **CSP:** hər iki skript self-host-dur və inline script/style istifadə edilmir.
 
 ---
 
@@ -153,16 +186,18 @@ npm run deploy
 
 ### GitHub Actions ilə avtomatik deploy
 
-`.github/workflows/deploy.yml` faylı `main` budağına hər push-da saytı yığır və Cloudflare Pages-ə deploy edir.
+`.github/workflows/deploy.yml` **hər branch-a hər push-da** (və əl ilə `workflow_dispatch` ilə) işləyir:
 
-Repo-ya aşağıdakı **Actions secret-ləri** əlavə edin:
+1. `bash scripts/build.sh` ilə `dist/` yığılır.
+2. Cloudflare Pages-ə deploy olunur: `main` budağı production deployment, digər budaqlar preview deployment yaradır.
+3. Repo secret-ləri təyin edilib: `CLOUDFLARE_API_TOKEN` və `CLOUDFLARE_ACCOUNT_ID` (token dəyəri repoda saxlanılmır).
 
-| Secret | Təyinatı |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API token (Pages: Edit icazəsi ilə) |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare hesab ID-si |
+Secret-ləri yenidən təyin etmək lazım olarsa:
 
-Secret-lər təyin edilməyibsə workflow uğurla yalnız build addımını işlədir və deploy addımını ötürür (qırmızı build olmur).
+```bash
+gh secret set CLOUDFLARE_API_TOKEN -R bahruzmammaddev/Unique-Car-Rental-Page
+gh secret set CLOUDFLARE_ACCOUNT_ID -R bahruzmammaddev/Unique-Car-Rental-Page
+```
 
 ### KV namespace
 
@@ -184,6 +219,8 @@ id = "ff882667874342e39bcd201b383a3ab0"
 
 Bütün cavablar JSON-dur (`Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`). Yanlış HTTP metodu → `405`.
 
+Hər iki endpoint `locale` sahəsini qəbul edir: `"az"` (default), `"en"`, `"ru"`. Cavab mesajları seçilmiş dilə uyğun qaytarılır.
+
 ### `POST /api/booking`
 
 ```json
@@ -192,10 +229,11 @@ Bütün cavablar JSON-dur (`Content-Type: application/json; charset=utf-8`, `Cac
   "phone": "+994 50 123 45 67",
   "email": "test@example.com",
   "car": "BMW Z4",
-  "pickup": "2026-12-26",
-  "returnDate": "2026-12-29",
+  "pickup": "2027-01-10",
+  "returnDate": "2027-01-12",
   "message": "Uşaq oturacağı lazımdır",
-  "company": ""
+  "company": "",
+  "locale": "az"
 }
 ```
 
@@ -216,14 +254,14 @@ Uğurlu cavab (`201 Created`):
 ### `POST /api/subscribe`
 
 ```json
-{ "email": "test@example.com", "source": "footer" }
+{ "email": "test@example.com", "source": "footer", "locale": "en" }
 ```
 
 ```json
-{ "ok": true, "message": "Abunəliyiniz qeydə alındı. Təşəkkürlər!" }
+{ "ok": true, "message": "You have been subscribed. Thank you!" }
 ```
 
-- Eyni e-poçt ilə təkrar müraciət idempotentdir: `"Siz artıq abunəsiniz. Təşəkkürlər!"`
+- Eyni e-poçt ilə təkrar müraciət idempotentdir (`200`): `"You are already subscribed. Thank you!"` (dilə uyğun).
 - KV açarı: `subscriber:<email>`.
 
 ---
@@ -232,11 +270,12 @@ Uğurlu cavab (`201 Created`):
 
 - **Klaviatura:** bütün interaktiv elementlər Tab/Shift+Tab ilə əlçatandır; `:focus-visible` üçün aydın kontur (açıq və tünd fonlarda ayrı rəng).
 - **Menyu:** `aria-expanded`, `aria-controls`, Escape ilə bağlanır, fokus düyməyə qayıdır, açıq olduqda arxa fon scroll kilidlənir, bağlı olduqda linklər fokus sırasından çıxır (`visibility: hidden`).
+- **Dil və tema:** dil dəyişəndə `<html lang>` yenilənir, `aria-label`/`alt`/`placeholder` tərcümə olunur; tema düyməsi `aria-pressed` və görünən mətnlə uyğun accessible name daşıyır.
 - **Formalar:** hər sahənin `<label>`-i var, xətalar `aria-describedby` + `aria-invalid` ilə bağlanır, status mesajları `role="status"` / `aria-live="polite"`.
 - **Dialoq:** native `<dialog>` (`showModal()`), Escape, backdrop klik, fokusun trigger-ə qaytarılması.
 - **Hərəkət:** `prefers-reduced-motion` — karusel dayanır (ürək skrollu qalır), reveal animasiyaları söndürülür, smooth scroll ləğv olunur.
 - **Marquee:** WCAG 2.2.2 tələbinə uyğun dayandırma düyməsi + hover/focus pause.
-- **Semantika:** `lang="az"`, skip link, `nav`/`main`/`footer` landmark-ları, `aria-labelledby` ilə bölmə başlıqları, dekorativ ikonlarda `aria-hidden`, mənalı `alt` mətnləri.
+- **Semantika:** skip link, `nav`/`main`/`footer` landmark-ları, `aria-labelledby` ilə bölmə başlıqları, dekorativ ikonlarda `aria-hidden`, mənalı `alt` mətnləri.
 
 ---
 

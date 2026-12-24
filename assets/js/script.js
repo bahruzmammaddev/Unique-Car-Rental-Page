@@ -1,6 +1,7 @@
 /* ==========================================================================
    Unique — Avtomobil İcarəsi
-   İnteraktivlik: mobil menyu, scroll reveal, karusel, dialoq, formalar
+   İnteraktivlik: dil (AZ/EN/RU), işıqlı/tünd tema, mobil menyu, scroll reveal,
+   karusel, dialoq, rezervasiya və abunəlik formaları
    ========================================================================== */
 (() => {
     "use strict";
@@ -9,25 +10,252 @@
     const html = doc.documentElement;
     html.classList.add("js");
 
+    const I18N = window.UNIQUE_I18N || {};
+    const LOCALES = ["az", "en", "ru"];
+    const STORAGE_LANG = "unique-lang";
+    const STORAGE_THEME = "unique-theme";
+
+    const getStored = (key) => {
+        try {
+            return window.localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    };
+
+    const setStored = (key, value) => {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch {
+            /* Şəxsi rejim / bloklanmış yaddaş — sadəcə davam edirik */
+        }
+    };
+
+    let currentLocale = "az";
+    const savedLocale = getStored(STORAGE_LANG);
+    if (LOCALES.includes(savedLocale)) {
+        currentLocale = savedLocale;
+    }
+    try {
+        const queryLocale = new URLSearchParams(window.location.search).get(
+            "lang",
+        );
+        if (LOCALES.includes(queryLocale)) {
+            currentLocale = queryLocale;
+            setStored(STORAGE_LANG, queryLocale);
+        }
+    } catch {
+        /* URL oxunmadıqda saxlanılan dil qüvvədə qalır */
+    }
+
+    const t = (key, fallback = "") => {
+        const bundle = I18N[currentLocale] || {};
+        const base = I18N.az || {};
+        return bundle[key] ?? base[key] ?? (fallback || key);
+    };
+
     const prefersReducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
     );
     const desktopQuery = window.matchMedia("(min-width: 900px)");
+    const darkSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    /* ----------------------------------------------------------------------
+       DOM elementləri
+       ---------------------------------------------------------------------- */
+    const menuButton = doc.getElementById("menu-button");
+    const navLinks = doc.getElementById("navigation-links");
+    const langSelect = doc.getElementById("language-select");
+    const themeToggle = doc.getElementById("theme-toggle");
+    const themeToggleLabel = doc.getElementById("theme-toggle-label");
+    const themeMeta = doc.querySelector('meta[name="theme-color"]');
+    const marquee = doc.getElementById("fleet-marquee");
+    const fleetToggle = doc.getElementById("fleet-toggle");
+    const appDialog = doc.getElementById("app-dialog");
+    const bookingForm = doc.getElementById("booking-form");
+    const bookingSuccess = doc.getElementById("booking-success");
+    const bookingStatus = doc.getElementById("booking-status");
+    const bookingRef = doc.getElementById("booking-ref");
+    const bookingReset = doc.getElementById("booking-reset");
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    /* ----------------------------------------------------------------------
+       İşıqlı / tünd tema
+       ---------------------------------------------------------------------- */
+    if (html.dataset.theme !== "dark" && html.dataset.theme !== "light") {
+        html.dataset.theme = darkSchemeQuery.matches ? "dark" : "light";
+    }
+
+    const updateThemeUi = () => {
+        const isDark = html.dataset.theme === "dark";
+        if (themeToggle) {
+            const label = isDark
+                ? t("theme.shortLight")
+                : t("theme.shortDark");
+            const description = isDark
+                ? t("theme.toLight")
+                : t("theme.toDark");
+            themeToggle.setAttribute("aria-label", label);
+            themeToggle.setAttribute("title", description);
+            themeToggle.setAttribute("aria-pressed", String(isDark));
+        }
+        if (themeToggleLabel) {
+            themeToggleLabel.textContent = isDark
+                ? t("theme.shortLight")
+                : t("theme.shortDark");
+        }
+        if (themeMeta) {
+            themeMeta.setAttribute("content", isDark ? "#0f0f13" : "#ffffff");
+        }
+    };
+
+    const applyTheme = (theme, persist = true) => {
+        const next = theme === "dark" ? "dark" : "light";
+        html.dataset.theme = next;
+        if (persist) setStored(STORAGE_THEME, next);
+        updateThemeUi();
+    };
+
+    updateThemeUi();
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            applyTheme(html.dataset.theme === "dark" ? "light" : "dark");
+        });
+    }
+
+    const handleSystemThemeChange = (event) => {
+        const stored = getStored(STORAGE_THEME);
+        if (stored !== "dark" && stored !== "light") {
+            applyTheme(event.matches ? "dark" : "light", false);
+        }
+    };
+    if (darkSchemeQuery.addEventListener) {
+        darkSchemeQuery.addEventListener("change", handleSystemThemeChange);
+    } else if (darkSchemeQuery.addListener) {
+        darkSchemeQuery.addListener(handleSystemThemeChange);
+    }
+
+    /* ----------------------------------------------------------------------
+       Dil dəyişmə (AZ / EN / RU)
+       ---------------------------------------------------------------------- */
+    const updateMenuButtonLabel = () => {
+        if (!menuButton || !navLinks) return;
+        const open = navLinks.classList.contains("open");
+        menuButton.setAttribute(
+            "aria-label",
+            t(open ? "nav.menuClose" : "nav.menuOpen"),
+        );
+    };
+
+    const updateFleetLabel = () => {
+        if (!fleetToggle) return;
+        const paused = Boolean(
+            marquee && marquee.classList.contains("is-paused"),
+        );
+        const label = t(paused ? "fleet.play" : "fleet.pause");
+        const labelElement = fleetToggle.querySelector("span");
+        if (labelElement) labelElement.textContent = label;
+    };
+
+    const setMetaContent = (selector, value) => {
+        const element = doc.querySelector(selector);
+        if (element) element.setAttribute("content", value);
+    };
+
+    const applyLocale = (locale, persist = true) => {
+        const nextLocale = LOCALES.includes(locale) ? locale : "az";
+        currentLocale = nextLocale;
+        html.lang = nextLocale;
+        if (persist) setStored(STORAGE_LANG, nextLocale);
+
+        doc.title = t("meta.title");
+        setMetaContent('meta[name="description"]', t("meta.description"));
+        setMetaContent('meta[property="og:title"]', t("meta.ogTitle"));
+        setMetaContent(
+            'meta[property="og:description"]',
+            t("meta.ogDescription"),
+        );
+        setMetaContent('meta[property="og:locale"]', t("meta.locale"));
+        setMetaContent(
+            'meta[property="og:image:alt"]',
+            t("meta.imageAlt"),
+        );
+        setMetaContent('meta[name="twitter:title"]', t("meta.ogTitle"));
+        setMetaContent(
+            'meta[name="twitter:description"]',
+            t("meta.ogDescription"),
+        );
+        setMetaContent(
+            'meta[name="twitter:image:alt"]',
+            t("meta.imageAlt"),
+        );
+
+        doc.querySelectorAll("[data-i18n]").forEach((element) => {
+            const key = element.dataset.i18n;
+            if (key) element.textContent = t(key);
+        });
+
+        doc.querySelectorAll("option[data-tag-key]").forEach((option) => {
+            const car = option.dataset.car || option.value;
+            const tag = t(option.dataset.tagKey);
+            option.textContent = `${car} — ${tag}`;
+        });
+
+        doc.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+            element.setAttribute(
+                "placeholder",
+                t(element.dataset.i18nPlaceholder),
+            );
+        });
+
+        doc.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+            element.setAttribute(
+                "aria-label",
+                t(element.dataset.i18nAriaLabel),
+            );
+        });
+
+        doc.querySelectorAll("[data-i18n-alt]").forEach((element) => {
+            if (element.closest('[aria-hidden="true"]')) return;
+            element.setAttribute("alt", t(element.dataset.i18nAlt));
+        });
+
+        if (langSelect) langSelect.value = nextLocale;
+        updateMenuButtonLabel();
+        updateFleetLabel();
+        updateThemeUi();
+
+        /* Köhnə dildə qalmış müvəqqəti xəta/status mesajlarını təmizləyirik */
+        doc.querySelectorAll(".field-error").forEach((element) => {
+            element.textContent = "";
+        });
+        doc.querySelectorAll(".form-status").forEach((element) => {
+            element.textContent = "";
+            element.classList.remove("is-success", "is-error");
+        });
+        doc.querySelectorAll("[aria-invalid]").forEach((element) => {
+            element.removeAttribute("aria-invalid");
+        });
+    };
+
+    if (langSelect) {
+        langSelect.addEventListener("change", () => {
+            applyLocale(langSelect.value);
+        });
+    }
+
+    /* İlkin tərcüməni klonlama və digər manipulyasiyalardan əvvəl tətbiq edirik */
+    applyLocale(currentLocale, false);
 
     /* ----------------------------------------------------------------------
        Mobil menyu — əlçatan aç/bağla, Escape, xaricinə klik, scroll kilidi
        ---------------------------------------------------------------------- */
-    const menuButton = doc.getElementById("menu-button");
-    const navLinks = doc.getElementById("navigation-links");
-
     if (menuButton && navLinks) {
         const setMenuState = (open) => {
             navLinks.classList.toggle("open", open);
             menuButton.setAttribute("aria-expanded", String(open));
-            menuButton.setAttribute(
-                "aria-label",
-                open ? "Menyunu bağla" : "Menyunu aç",
-            );
+            updateMenuButtonLabel();
             doc.body.classList.toggle("menu-open", open);
         };
 
@@ -116,9 +344,6 @@
     /* ----------------------------------------------------------------------
        Avtomobil karuseli — sonsuz döngü üçün şəkilləri kopyala, pause düyməsi
        ---------------------------------------------------------------------- */
-    const marquee = doc.getElementById("fleet-marquee");
-    const fleetToggle = doc.getElementById("fleet-toggle");
-
     if (marquee) {
         const tracks = marquee.querySelectorAll(".fleet-track");
 
@@ -129,24 +354,20 @@
                     const clone = card.cloneNode(true);
                     clone.setAttribute("aria-hidden", "true");
                     clone.classList.add("fleet-card--clone");
-                    clone
-                        .querySelectorAll("img")
-                        .forEach((img) => img.setAttribute("alt", ""));
+                    clone.querySelectorAll("img").forEach((img) => {
+                        img.setAttribute("alt", "");
+                        img.removeAttribute("data-i18n-alt");
+                    });
                     track.appendChild(clone);
                 });
             });
         }
 
         if (fleetToggle) {
-            const toggleLabel = fleetToggle.querySelector("span");
             fleetToggle.addEventListener("click", () => {
                 const paused = marquee.classList.toggle("is-paused");
                 fleetToggle.setAttribute("aria-pressed", String(paused));
-                if (toggleLabel) {
-                    toggleLabel.textContent = paused
-                        ? "Karuseli işə sal"
-                        : "Karuseli dayandır";
-                }
+                updateFleetLabel();
             });
         }
     }
@@ -198,8 +419,6 @@
     /* ----------------------------------------------------------------------
        Tətbiq dialoqu (native <dialog>)
        ---------------------------------------------------------------------- */
-    const appDialog = doc.getElementById("app-dialog");
-
     if (appDialog && typeof appDialog.showModal === "function") {
         const openAppDialog = () => {
             if (appDialog.open) return;
@@ -224,8 +443,6 @@
     /* ----------------------------------------------------------------------
        Köməkçi funksiyalar
        ---------------------------------------------------------------------- */
-    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
     const setStatus = (element, message, type) => {
         if (!element) return;
         element.textContent = message;
@@ -279,7 +496,11 @@
             const email = input.value.trim();
 
             if (!email) {
-                setFieldError(input, errorElement, "E-poçt ünvanını daxil edin.");
+                setFieldError(
+                    input,
+                    errorElement,
+                    t("err.emailRequired"),
+                );
                 input.focus();
                 return;
             }
@@ -287,14 +508,14 @@
                 setFieldError(
                     input,
                     errorElement,
-                    "Düzgün e-poçt ünvanı daxil edin.",
+                    t("err.emailInvalid"),
                 );
                 input.focus();
                 return;
             }
 
             setFieldError(input, errorElement, "");
-            setStatus(statusElement, "Göndərilir…", "");
+            setStatus(statusElement, t("subscribe.sending"), "");
             if (submitButton) submitButton.disabled = true;
             form.setAttribute("aria-busy", "true");
 
@@ -302,28 +523,28 @@
                 const { response, data } = await postJson("/api/subscribe", {
                     email,
                     source: form.dataset.source || "site",
+                    locale: currentLocale,
                 });
 
                 if (response.ok && data && data.ok) {
                     form.reset();
                     setStatus(
                         statusElement,
-                        data.message ||
-                            "Abunəliyiniz qeydə alındı. Təşəkkürlər!",
+                        data.message || t("subscribe.successFallback"),
                         "success",
                     );
                 } else {
                     setStatus(
                         statusElement,
                         (data && data.message) ||
-                            "Abunəlik alınmadı. Zəhmət olmasa yenidən cəhd edin.",
+                            t("subscribe.errorFallback"),
                         "error",
                     );
                 }
             } catch {
                 setStatus(
                     statusElement,
-                    "Serverə qoşulmaq mümkün olmadı. Zəhmət olmasa sonra yenidən cəhd edin.",
+                    t("subscribe.offline"),
                     "error",
                 );
             } finally {
@@ -336,12 +557,6 @@
     /* ----------------------------------------------------------------------
        Rezervasiya formu
        ---------------------------------------------------------------------- */
-    const bookingForm = doc.getElementById("booking-form");
-    const bookingSuccess = doc.getElementById("booking-success");
-    const bookingStatus = doc.getElementById("booking-status");
-    const bookingRef = doc.getElementById("booking-ref");
-    const bookingReset = doc.getElementById("booking-reset");
-
     const toLocalISODate = (date) => {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -380,7 +595,9 @@
                 error: doc.getElementById("booking-message-error"),
             },
         };
-        const submitButton = bookingForm.querySelector('button[type="submit"]');
+        const submitButton = bookingForm.querySelector(
+            'button[type="submit"]',
+        );
 
         const today = new Date();
         const todayISO = toLocalISODate(today);
@@ -413,44 +630,44 @@
         const validateField = (key, value) => {
             switch (key) {
                 case "name":
-                    if (!value) return "Ad və soyadınızı daxil edin.";
-                    if (value.length < 2)
-                        return "Ad ən azı 2 hərf olmalıdır.";
+                    if (!value) return t("err.nameRequired");
+                    if (value.length < 2) return t("err.nameShort");
                     return "";
                 case "phone": {
-                    if (!value) return "Telefon nömrənizi daxil edin.";
+                    if (!value) return t("err.phoneRequired");
                     const digits = value.replace(/\D/g, "");
-                    if (!/^[+()\d\s-]+$/.test(value) || digits.length < 7 || digits.length > 15) {
-                        return "Düzgün telefon nömrəsi daxil edin.";
+                    if (
+                        !/^[+()\d\s-]+$/.test(value) ||
+                        digits.length < 7 ||
+                        digits.length > 15
+                    ) {
+                        return t("err.phoneInvalid");
                     }
                     return "";
                 }
                 case "email":
                     if (!value) return "";
-                    if (!EMAIL_RE.test(value))
-                        return "Düzgün e-poçt ünvanı daxil edin.";
+                    if (!EMAIL_RE.test(value)) return t("err.emailInvalid");
                     return "";
                 case "car":
-                    if (!value) return "Avtomobil seçin.";
+                    if (!value) return t("err.carRequired");
                     return "";
                 case "pickup":
-                    if (!value) return "Götürmə tarixini seçin.";
-                    if (value < todayISO)
-                        return "Götürmə tarixi keçmişdə ola bilməz.";
+                    if (!value) return t("err.pickupRequired");
+                    if (value < todayISO) return t("err.pickupPast");
                     return "";
                 case "returnDate": {
-                    if (!value) return "Qaytarma tarixini seçin.";
+                    if (!value) return t("err.returnRequired");
                     const pickupValue =
                         fields.pickup.input && fields.pickup.input.value;
                     if (pickupValue && value <= pickupValue)
-                        return "Qaytarma tarixi götürmə tarixindən sonra olmalıdır.";
+                        return t("err.returnAfter");
                     if (!pickupValue && value < todayISO)
-                        return "Qaytarma tarixi keçmişdə ola bilməz.";
+                        return t("err.returnPast");
                     return "";
                 }
                 case "message":
-                    if (value.length > 500)
-                        return "Qeyd 500 simvoldan çox ola bilməz.";
+                    if (value.length > 500) return t("err.messageLong");
                     return "";
                 default:
                     return "";
@@ -459,10 +676,12 @@
 
         Object.entries(fields).forEach(([key, { input, error }]) => {
             if (!input) return;
-            input.addEventListener("input", () => {
+            const clear = () => {
                 setFieldError(input, error, "");
                 setStatus(bookingStatus, "", "");
-            });
+            };
+            input.addEventListener("input", clear);
+            input.addEventListener("change", clear);
             input.addEventListener("blur", () => {
                 if (!input.value && !input.required) return;
                 const message = validateField(key, input.value.trim());
@@ -478,10 +697,7 @@
 
             Object.entries(fields).forEach(([key, { input, error }]) => {
                 if (!input) return;
-                const value =
-                    key === "message"
-                        ? input.value.trim()
-                        : input.value.trim();
+                const value = input.value.trim();
                 values[key] = value;
                 const message = validateField(key, value);
                 setFieldError(input, error, message);
@@ -493,7 +709,7 @@
             if (firstInvalid) {
                 setStatus(
                     bookingStatus,
-                    "Zəhmət olmasa qeyd olunmuş xanaları düzəldin.",
+                    t("booking.statusInvalid"),
                     "error",
                 );
                 firstInvalid.focus();
@@ -508,19 +724,25 @@
                 pickup: values.pickup,
                 returnDate: values.returnDate,
                 message: values.message,
-                company: (doc.getElementById("booking-company") || {}).value || "",
+                company:
+                    (doc.getElementById("booking-company") || {}).value || "",
+                locale: currentLocale,
             };
 
-            setStatus(bookingStatus, "Sorğunuz göndərilir…", "");
+            setStatus(bookingStatus, t("booking.statusSending"), "");
             if (submitButton) submitButton.disabled = true;
             bookingForm.setAttribute("aria-busy", "true");
 
             try {
-                const { response, data } = await postJson("/api/booking", payload);
+                const { response, data } = await postJson(
+                    "/api/booking",
+                    payload,
+                );
 
                 if (response.ok && data && data.ok) {
                     const reference =
-                        data.reference || "UNQ-" + Date.now().toString(36).toUpperCase();
+                        data.reference ||
+                        "UNQ-" + Date.now().toString(36).toUpperCase();
                     if (bookingRef) bookingRef.textContent = reference;
                     bookingForm.hidden = true;
                     bookingSuccess.hidden = false;
@@ -531,25 +753,32 @@
                         setFieldError(input, error, "");
                     });
                 } else {
-                    const message =
+                    setStatus(
+                        bookingStatus,
                         (data && data.message) ||
-                        "Sorğu göndərilə bilmədi. Zəhmət olmasa yenidən cəhd edin.";
-                    setStatus(bookingStatus, message, "error");
+                            t("booking.statusFailed"),
+                        "error",
+                    );
                 }
             } catch {
                 const summary = encodeURIComponent(
-                    `Salam! Unique icarə sorğusu:\nAd: ${payload.name}\nTelefon: ${payload.phone}\nAvtomobil: ${payload.car}\nTarixlər: ${payload.pickup} — ${payload.returnDate}`,
+                    [
+                        t("booking.waIntro"),
+                        `${t("booking.nameShort")}: ${payload.name}`,
+                        `${t("booking.phoneShort")}: ${payload.phone}`,
+                        `${t("booking.carShort")}: ${payload.car}`,
+                        `${t("booking.datesShort")}: ${payload.pickup} — ${payload.returnDate}`,
+                    ].join("\n"),
                 );
                 if (bookingStatus) {
-                    bookingStatus.textContent =
-                        "Serverə qoşulmaq mümkün olmadı. Sorğunuzu birbaşa göndərə bilərsiniz: ";
+                    bookingStatus.textContent = t("booking.statusOffline");
                     bookingStatus.classList.remove("is-success");
                     bookingStatus.classList.add("is-error");
                     const link = doc.createElement("a");
                     link.href = `https://wa.me/?text=${summary}`;
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
-                    link.textContent = "WhatsApp ilə göndər";
+                    link.textContent = t("booking.whatsapp");
                     bookingStatus.appendChild(link);
                 }
             } finally {
@@ -562,7 +791,8 @@
             bookingReset.addEventListener("click", () => {
                 bookingSuccess.hidden = true;
                 bookingForm.hidden = false;
-                const firstField = fields.name.input || bookingForm.querySelector("input");
+                const firstField =
+                    fields.name.input || bookingForm.querySelector("input");
                 if (firstField) firstField.focus();
             });
         }
